@@ -329,6 +329,8 @@ def main(page: ft.Page):
             item.estado = "error"
             set_estado(item, f"Error al obtener información: {exc}", ft.Colors.ERROR)
             item.fila_botones.controls = [
+                ft.FilledButton("Reintentar", icon=ft.Icons.REFRESH,
+                                 on_click=lambda e: page.run_task(procesar_info, item)),
                 ft.TextButton("Quitar", icon=ft.Icons.CLOSE, on_click=lambda e: quitar_item(item)),
             ]
             page.update()
@@ -342,6 +344,9 @@ def main(page: ft.Page):
         item.txt_titulo.disabled = True
         item.txt_artista.disabled = True
         item.txt_album.disabled = True
+        await ejecutar_descarga(item)
+
+    async def ejecutar_descarga(item):
         item.fila_botones.controls = []
         item.estado = "esperando"
         set_estado(item, "En cola para descargar...", ft.Colors.ON_SURFACE_VARIANT)
@@ -354,6 +359,8 @@ def main(page: ft.Page):
                 item.estado = "error"
                 set_estado(item, f"Error: {exc}", ft.Colors.ERROR)
                 item.fila_botones.controls = [
+                    ft.FilledButton("Reintentar", icon=ft.Icons.REFRESH,
+                                     on_click=lambda e: page.run_task(ejecutar_descarga, item)),
                     ft.TextButton("Quitar", icon=ft.Icons.CLOSE, on_click=lambda e: quitar_item(item)),
                 ]
                 page.update()
@@ -361,6 +368,7 @@ def main(page: ft.Page):
 
     async def descargar_y_guardar(item):
         item.estado = "descargando"
+        item.barra.value = 0
         set_estado(item, "Descargando...", ft.Colors.PRIMARY)
 
         def on_progreso(d):
