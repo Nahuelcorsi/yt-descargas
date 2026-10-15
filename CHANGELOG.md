@@ -2,6 +2,10 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.1.1] - 2026-10-15
+### Arreglado
+- Pantalla "Unknown control: FilePicker" al abrir la app (también en la app de escritorio real, no solo en la vista previa web): el selector de carpeta es un "service" en Flet 1.0 y se registra solo al crearlo; agregarlo también a `page.overlay` hacía que intentara dibujarlo como control visual.
+
 ## [0.1.0] - 2026-10-15
 ### Agregado
 - Interfaz de escritorio (Flet) para descargar video o audio de YouTube con yt-dlp.

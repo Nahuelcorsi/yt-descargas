@@ -87,8 +87,6 @@ def main(page: ft.Page):
     semaforo = asyncio.Semaphore(MAX_DESCARGAS_SIMULTANEAS)
 
     selector_carpeta = ft.FilePicker()
-    if not page.web:
-        page.overlay.append(selector_carpeta)
 
     lista_cola = ft.ListView(expand=True, spacing=10, padding=16, auto_scroll=False)
 
