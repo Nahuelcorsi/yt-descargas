@@ -2,6 +2,13 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-11-14
+### Agregado
+- Botones "Quitar completados (N)" y "Quitar errores (N)" para limpiar la lista de una vez. Cada uno aparece solo si hay items en ese estado.
+
+### Arreglado
+- Ya no se abre una ventana de consola por cada tema descargado: los ffmpeg que lanzan yt-dlp y el guardado de metadatos se abren ocultos en Windows.
+
 ## [0.2.0] - 2026-11-14
 ### Agregado
 - Casillas en cada item, "Seleccionar todos" y botón "Descargar seleccionados (N)" para bajar solo los que elijas. Los items quedan marcados apenas están listos.

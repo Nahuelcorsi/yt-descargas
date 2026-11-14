@@ -3,11 +3,24 @@ revisando y corrigiendo los metadatos (artista/título/álbum) antes de guardar.
 """
 import asyncio
 import re
+import subprocess
+import sys
 import traceback
 import uuid
 from pathlib import Path
 
 import flet as ft
+
+# La app corre con pythonw (sin consola). En Windows, cada ffmpeg que lanzan yt-dlp
+# o metadatos.py abriría su propia ventana negra; esto hace que se abran ocultos.
+if sys.platform == "win32":
+    _popen_init_original = subprocess.Popen.__init__
+
+    def _popen_sin_consola(self, *args, **kwargs):
+        kwargs["creationflags"] = kwargs.get("creationflags", 0) | subprocess.CREATE_NO_WINDOW
+        _popen_init_original(self, *args, **kwargs)
+
+    subprocess.Popen.__init__ = _popen_sin_consola
 
 from yt_core import descarga, metadatos
 
@@ -313,6 +326,40 @@ def main(page: ft.Page):
         on_click=lambda e: page.run_task(descargar_seleccionados),
     )
 
+    # ---------- Limpiar la lista (completados / errores) ----------
+
+    def items_en(estado):
+        return [it for it in todos_los_items if it.estado == estado]
+
+    def quitar_varios(items):
+        for it in items:
+            if it in todos_los_items:
+                todos_los_items.remove(it)
+            if it.card in lista_cola.controls:
+                lista_cola.controls.remove(it.card)
+        actualizar_seleccion()
+
+    boton_quitar_completados = ft.OutlinedButton(
+        "Quitar completados", icon=ft.Icons.CHECK_CIRCLE_OUTLINE,
+        on_click=lambda e: quitar_varios(items_en("completado")),
+    )
+    boton_quitar_errores = ft.OutlinedButton(
+        "Quitar errores", icon=ft.Icons.ERROR_OUTLINE,
+        style=ft.ButtonStyle(color=ft.Colors.ERROR),
+        on_click=lambda e: quitar_varios(items_en("error")),
+    )
+
+    fila_limpiar = ft.Container(
+        visible=False,
+        padding=ft.Padding(20, 0, 20, 8),
+        content=ft.Row([
+            ft.Icon(ft.Icons.CLEANING_SERVICES_OUTLINED, size=16, color=ft.Colors.ON_SURFACE_VARIANT),
+            ft.Text("Limpiar lista:", size=13, color=ft.Colors.ON_SURFACE_VARIANT),
+            boton_quitar_completados,
+            boton_quitar_errores,
+        ], spacing=8, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+    )
+
     barra_seleccion = ft.Container(
         visible=False,
         margin=ft.Padding(20, 4, 20, 8),
@@ -360,6 +407,13 @@ def main(page: ft.Page):
         boton_descargar_sel.content = (
             f"Descargar seleccionados ({len(marcados)})" if marcados else "Descargar seleccionados")
         boton_descargar_sel.disabled = not marcados
+        n_completados = len(items_en("completado"))
+        n_errores = len(items_en("error"))
+        boton_quitar_completados.content = f"Quitar completados ({n_completados})"
+        boton_quitar_completados.visible = n_completados > 0
+        boton_quitar_errores.content = f"Quitar errores ({n_errores})"
+        boton_quitar_errores.visible = n_errores > 0
+        fila_limpiar.visible = bool(n_completados or n_errores)
         hay_items = bool(todos_los_items)
         barra_seleccion.visible = hay_items
         lista_cola.visible = hay_items
@@ -601,6 +655,7 @@ def main(page: ft.Page):
                                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 ),
                 barra_seleccion,
+                fila_limpiar,
                 lista_cola,
                 estado_vacio,
             ],
