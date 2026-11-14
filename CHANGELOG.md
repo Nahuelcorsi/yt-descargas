@@ -2,6 +2,20 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.2.0] - 2026-11-14
+### Agregado
+- Casillas en cada item, "Seleccionar todos" y botón "Descargar seleccionados (N)" para bajar solo los que elijas. Los items quedan marcados apenas están listos.
+- Etiqueta de estado con color en cada item (Buscando, Listo, En cola, Descargando, Guardando, Completado, Error) y porcentaje de descarga.
+- Pantalla de cola vacía con indicaciones.
+
+### Cambiado
+- Interfaz renovada: encabezado, selector Audio/Video, ajustes y carpeta en un panel, tarjetas más prolijas con portada más grande.
+- "Guardar todos los pendientes" se reemplaza por la selección con casillas.
+
+### Arreglado
+- El botón para guardar todos fallaba con "missing 1 required positional argument: 'e'".
+- Quitar un item de la lista no lo sacaba de la cola interna, y "guardar todos" lo podía descargar igual.
+
 ## [0.1.2] - 2026-10-15
 ### Agregado
 - Botón "Reintentar" cuando falla la obtención de datos o la descarga de un item (antes solo quedaba "Quitar"). Pensado para errores transitorios de YouTube (por ejemplo, HTTP 403 por bloqueo temporal).
