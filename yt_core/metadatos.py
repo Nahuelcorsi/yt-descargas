@@ -11,6 +11,18 @@ from pathlib import Path
 CODIGO_CATALOGO = re.compile(r"^[A-Za-z]{2,}\d+\s+-\s+(.+)$")
 ENTRE_COMILLAS = re.compile(r'^(.+?)\s+"(.+?)"\s*(.*)$')
 ARTISTA_TITULO = re.compile(r"^(.+?)\s*-\s+(.+)$")
+# Agregados de YouTube que no son parte del nombre del tema: "(Official Video)", "[Lyrics]", "(HD)"...
+# Lo que sí es parte del tema ("(Extended)", "(Remix)", "(Live)") se conserva.
+RELLENO_YOUTUBE = re.compile(
+    r"\s*[(\[](?:[^)\]]*\b(?:official|oficial|visuali[sz]er|music\s+video|video\s*clip|videoclip|"
+    r"lyrics?|letra|audio|hd|hq|4k)\b[^)\]]*)[)\]]",
+    re.IGNORECASE)
+
+
+def limpiar_titulo(titulo):
+    """Saca los agregados típicos de YouTube del título propuesto."""
+    limpio = RELLENO_YOUTUBE.sub("", titulo or "").strip(" -|")
+    return limpio or (titulo or "").strip()
 
 
 def separar_artista_titulo(titulo):
@@ -34,7 +46,7 @@ def proponer_metadatos(info):
     artista_separado, titulo = separar_artista_titulo(titulo_original)
     artista = info.get("artist") or artista_separado or info.get("uploader") or info.get("channel") or ""
     return {
-        "titulo": titulo or titulo_original,
+        "titulo": limpiar_titulo(titulo or titulo_original),
         "artista": artista.strip(),
         "album": (info.get("album") or "").strip(),
         "portada_url": info.get("thumbnail") or "",

@@ -1,4 +1,4 @@
-"""Estilos compartidos por las dos secciones."""
+"""Estilos compartidos por las secciones."""
 
 import flet as ft
 

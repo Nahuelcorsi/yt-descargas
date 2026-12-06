@@ -7,6 +7,7 @@ import subprocess
 import sys
 import traceback
 import uuid
+from functools import partial
 from pathlib import Path
 
 # La app corre con pythonw (sin consola). En Windows, cada ffmpeg que lanzan yt-dlp
@@ -27,6 +28,7 @@ preparar_ffmpeg()
 import flet as ft
 
 from ui import estilos
+from ui.buscar import Buscador
 from ui.clasificar import Clasificador
 from yt_core import descarga, metadatos
 
@@ -106,7 +108,7 @@ class ItemCola:
         self.fila_botones = None
 
 
-def construir_descargas(page):
+def construir_descargas(page, al_cambiar_cola=lambda cantidad: None):
     cfg = Config()
     semaforo = asyncio.Semaphore(MAX_DESCARGAS_SIMULTANEAS)
     todos_los_items = []
@@ -264,11 +266,17 @@ def construir_descargas(page):
         if not entradas:
             snack("No se encontraron videos en ese link.", error=True)
             return
+        agregar_a_cola(entradas)
+
+    def agregar_a_cola(entradas):
         for entrada in entradas:
             item = ItemCola(entrada["url"], cfg.tipo, cfg.calidad(), cfg.extension())
-            item.meta["titulo"] = entrada.get("title") or ""
+            item.meta["titulo"] = entrada.get("titulo") or entrada.get("title") or ""
             agregar_item_a_cola(item)
-            page.run_task(procesar_info, item)
+            page.run_task(partial(procesar_info, item))
+
+    def descripcion_ajustes():
+        return f"como {cfg.tipo} {cfg.extension()}"
 
     boton_agregar = ft.FilledButton(
         "Agregar", icon=ft.Icons.ADD, height=48,
@@ -386,6 +394,7 @@ def construir_descargas(page):
         barra_seleccion.visible = hay_items
         lista_cola.visible = hay_items
         estado_vacio.visible = not hay_items
+        al_cambiar_cola(len(todos_los_items) - n_completados)
         page.update()
 
     # ---------- Construcción visual de cada item ----------
@@ -599,13 +608,14 @@ def construir_descargas(page):
     ], horizontal_alignment=ft.CrossAxisAlignment.STRETCH, spacing=11),
         hero=True, hover=True)
 
-    return ft.Column([
+    vista = ft.Column([
         panel_descarga,
         barra_seleccion,
         fila_limpiar,
         lista_cola,
         estado_vacio,
     ], expand=True, spacing=10, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+    return vista, agregar_a_cola, descripcion_ajustes
 
 
 async def main(page: ft.Page):
@@ -636,18 +646,44 @@ async def main(page: ft.Page):
         ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=10, tight=True),
     )
 
-    descargar = construir_descargas(page)
+    iconos_descargar = (ft.Icon(ft.Icons.DOWNLOAD_OUTLINED), ft.Icon(ft.Icons.DOWNLOAD_ROUNDED))
+    pendientes = 0
+
+    def actualizar_badge(cantidad):
+        nonlocal pendientes
+        if cantidad != pendientes:
+            pendientes = cantidad
+            for icono in iconos_descargar:
+                icono.badge = ft.Badge(label=str(cantidad)) if cantidad else None
+
+    descargar, agregar_a_cola, descripcion_ajustes = construir_descargas(page, actualizar_badge)
     clasificar = Clasificador(page).vista
-    clasificar.visible = False
+    descargar.visible = clasificar.visible = False
+
+    def mostrar_seccion(indice):
+        if indice == 0:
+            buscador.actualizar_seleccion()
+        else:
+            buscador.detener_muestra()
+        rail.selected_index = indice
+        for i, vista in enumerate(vistas):
+            vista.visible = i == indice
 
     async def navegar(e):
-        descargar.visible = e.control.selected_index == 0
-        clasificar.visible = not descargar.visible
+        mostrar_seccion(e.control.selected_index)
+
+    async def ir_a_descargar(_):
+        mostrar_seccion(1)
+
+    buscador = Buscador(page, agregar_a_cola, ir_a_descargar, descripcion_ajustes=descripcion_ajustes)
+    vistas = [buscador.vista, descargar, clasificar]
 
     rail = ft.NavigationRail(
         destinations=[
-            ft.NavigationRailDestination(icon=ft.Icons.DOWNLOAD_OUTLINED,
-                                         selected_icon=ft.Icons.DOWNLOAD_ROUNDED, label="Descargar"),
+            ft.NavigationRailDestination(icon=ft.Icons.SEARCH,
+                                         selected_icon=ft.Icons.MANAGE_SEARCH, label="Buscar"),
+            ft.NavigationRailDestination(icon=iconos_descargar[0],
+                                         selected_icon=iconos_descargar[1], label="Descargar"),
             ft.NavigationRailDestination(icon=ft.Icons.LIBRARY_MUSIC_OUTLINED,
                                          selected_icon=ft.Icons.LIBRARY_MUSIC, label="Clasificar"),
         ],
@@ -658,7 +694,7 @@ async def main(page: ft.Page):
         rail,
         ft.VerticalDivider(width=1, color=estilos.BORDE),
         ft.Container(
-            content=ft.Column([descargar, clasificar], spacing=0,
+            content=ft.Column(vistas, spacing=0,
                               horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
             expand=True, padding=ft.Padding(19, 16, 19, 13),
         ),

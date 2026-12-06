@@ -29,11 +29,20 @@ python main.py
 
 O hacé doble clic en `iniciar.cmd` para abrirla sin ventana de consola (usa `pythonw`).
 
-1. Elegí Audio o Video, el formato, la calidad (o activá "Avanzado" para fijar bitrate/resolución a mano) y la carpeta de destino.
+1. Abrí **Descargar** y elegí Audio o Video, el formato, la calidad (o activá "Avanzado" para fijar bitrate/resolución a mano) y la carpeta de destino.
 2. Pegá un link de YouTube (video o lista de reproducción completa) y tocá "Agregar". Si es una lista, se agrega un item por cada video.
 3. Por cada item, la app busca el título/artista/álbum propuestos y la miniatura. Revisalos o corregilos en los campos editables.
 4. Tocá "Descargar" en un ítem o marcá varios y tocá "Descargar seleccionados". Hasta 3 descargas corren en simultáneo. El resto espera en cola.
 5. El archivo final queda en la carpeta de destino con los metadatos corregidos embebidos (y la portada, si el formato la admite).
+
+## Buscar en YouTube
+
+1. Abrí **Buscar**, escribí un tema, artista o lista y tocá **Buscar** o presioná Enter.
+2. Usá **Ocultar sets largos (+20 min)** o **Solo oficiales** para filtrar lo que ya encontraste. Al final podés **Cargar más resultados**.
+3. Tocá **Escuchar** para oír una muestra de unos 30 segundos en Windows. También podés abrir el video en YouTube.
+4. Marcá los temas y tocá **Agregar N a la cola**, o usá **+** para agregar uno. En **Descargar** revisá los metadatos antes de guardar los archivos.
+
+La app no usa tu cuenta de YouTube. Para agregar una lista tuya, pegá el link de la lista en el buscador y tocá **Buscar**. También podés pegar el link de un video para mandarlo directo a la cola.
 
 ## Carpeta de destino por defecto
 - Audio: `~/musica/yt-descargas`
@@ -62,10 +71,12 @@ Para abrir la vista web local de prueba, ejecutá `python main.py --web`. Pegá 
 
 ## Estructura
 - `main.py`: ventana, navegación y orquestación de la cola de descargas.
+- `ui/buscar.py`: búsqueda, filtros, selección y reproducción de muestras.
 - `ui/clasificar.py` y `ui/estilos.py`: pantalla de clasificación y estilos de Flet.
 - `yt_core/clasificar.py`: análisis de audio, caché de Deezer, movimientos y deshacer.
 - `yt_core/rutas.py`: rutas para recursos, datos locales y FFmpeg empaquetado.
-- `tests/test_clasificar.py`: pruebas del clasificador con pytest, sin red.
+- `tests/test_buscar.py` y `tests/test_clasificar.py`: pruebas con pytest, sin red.
+- `yt_core/buscar.py`: búsqueda con yt-dlp, etiquetas y muestras de audio con FFmpeg.
 - `yt_core/descarga.py`: todo lo que usa `yt-dlp` (listar videos de un link, descargar).
 - `yt_core/metadatos.py`: proponer título/artista (separando "Artista - Título", igual que opus-a-wav) y embeber los metadatos finales con ffmpeg/mutagen.
 

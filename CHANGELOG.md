@@ -2,6 +2,21 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-06
+### Agregado
+- Sección **Buscar** para encontrar videos en YouTube, filtrar oficiales y sets largos, y cargar más resultados.
+- Muestras de unos 30 segundos de audio en Windows y acceso al video en YouTube desde los resultados.
+- Selección de temas para agregar a **Descargar** de a uno o en lote. Los links de videos y listas se pueden agregar directo desde el buscador.
+
+- Si los filtros esconden casi todo, el buscador trae más páginas solo y ofrece "Mostrar N ocultos por los filtros".
+
+### Cambiado
+- La app abre en **Buscar**. El menú lateral muestra cuántos items quedan sin completar en **Descargar**.
+- El título propuesto ya no arrastra agregados de YouTube como "(Official Visualiser)", "[Official Audio]" o "(Lyrics)"; se conservan "(Extended)", "(Remix)", etc.
+
+### Arreglado
+- Los canales y listas que aparecían mezclados entre los resultados de búsqueda ya no se muestran como si fueran temas.
+
 ## [0.4.0] - 2026-12-06
 ### Agregado
 - Sección **Clasificar** para analizar una biblioteca, agrupar canciones, editar género y año y corregir los destinos antes de mover los archivos.
