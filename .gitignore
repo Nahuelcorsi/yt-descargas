@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
 _tmp/
+dist/
+build/
+*.spec
+.pytest_cache/

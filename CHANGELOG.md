@@ -2,6 +2,24 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-06
+### Agregado
+- Sección **Clasificar** para analizar una biblioteca, agrupar canciones, editar género y año y corregir los destinos antes de mover los archivos.
+- Criterio **Últimas descargadas** para agrupar por fecha de modificación y ver los temas del más nuevo al más viejo con su fecha.
+- Selector de orden **Por artista** o **Más recientes primero** para los demás criterios.
+- Consulta opcional a Deezer para completar género y año, con caché local.
+- Vista previa de carpetas, envío a la Papelera de Windows y opción para deshacer los movimientos.
+- Vista web local de prueba y detección de FFmpeg empaquetado.
+- Instalador para Windows (`yt-descargas-instalador-0.4.0.exe`) con ícono propio, acceso directo y FFmpeg incluido.
+- Al volver a analizar una carpeta ya organizada con el mismo filtro, cada canción se queda en la carpeta donde está (no se pierden los cambios hechos a mano).
+
+### Arreglado
+- Si Deezer no encuentra un tema con todos sus artistas, se busca con el primero y sin "(Extended)"/"(Remix)".
+- Guardar el género y el año en el archivo ya no cambia su fecha (de eso depende "Últimas descargadas").
+
+### Cambiado
+- Ventana más amplia, navegación lateral e interfaz oscura renovada para la cola de descargas y el clasificador.
+
 ## [0.3.0] - 2026-11-14
 ### Agregado
 - Botones "Quitar completados (N)" y "Quitar errores (N)" para limpiar la lista de una vez. Cada uno aparece solo si hay items en ese estado.

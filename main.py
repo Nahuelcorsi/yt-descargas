@@ -9,8 +9,6 @@ import traceback
 import uuid
 from pathlib import Path
 
-import flet as ft
-
 # La app corre con pythonw (sin consola). En Windows, cada ffmpeg que lanzan yt-dlp
 # o metadatos.py abriría su propia ventana negra; esto hace que se abran ocultos.
 if sys.platform == "win32":
@@ -22,6 +20,14 @@ if sys.platform == "win32":
 
     subprocess.Popen.__init__ = _popen_sin_consola
 
+from yt_core.rutas import preparar_ffmpeg, recurso
+
+preparar_ffmpeg()
+
+import flet as ft
+
+from ui import estilos
+from ui.clasificar import Clasificador
 from yt_core import descarga, metadatos
 
 CARPETA_MUSICA_DEFECTO = Path.home() / "musica" / "yt-descargas"
@@ -39,7 +45,7 @@ ESTADOS = {
     "error": ("Error", ft.Icons.ERROR_OUTLINE, ft.Colors.ERROR),
 }
 
-RADIO = 14
+RADIO = estilos.RADIO
 
 
 def sanitizar(nombre):
@@ -100,31 +106,16 @@ class ItemCola:
         self.fila_botones = None
 
 
-def campo(label, value="", **kw):
-    """TextField con el estilo común de la app."""
-    return ft.TextField(
-        label=label, value=value, dense=True, filled=True, border_radius=10,
-        border_color=ft.Colors.TRANSPARENT, text_size=14, **kw)
-
-
-def main(page: ft.Page):
-    page.title = "yt-descargas"
-    page.theme = ft.Theme(color_scheme_seed=ft.Colors.DEEP_PURPLE)
-    page.theme_mode = ft.ThemeMode.DARK
-    page.window.width = 800
-    page.window.height = 880
-    page.window.min_width = 600
-    page.window.min_height = 640
-    page.padding = 0
-    page.bgcolor = ft.Colors.SURFACE
-
+def construir_descargas(page):
     cfg = Config()
     semaforo = asyncio.Semaphore(MAX_DESCARGAS_SIMULTANEAS)
     todos_los_items = []
 
     selector_carpeta = ft.FilePicker()
 
-    lista_cola = ft.ListView(expand=True, spacing=12, padding=ft.Padding(20, 4, 20, 20), auto_scroll=False)
+    lista_cola = ft.ListView(
+        expand=True, spacing=10, padding=ft.Padding(0, 2, 0, 12), auto_scroll=False, visible=False,
+    )
 
     txt_carpeta = ft.Text(str(cfg.carpeta), size=13, color=ft.Colors.ON_SURFACE_VARIANT,
                           max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, expand=True,
@@ -132,19 +123,19 @@ def main(page: ft.Page):
 
     def snack(mensaje, error=False):
         sb = ft.SnackBar(content=ft.Text(mensaje), bgcolor=ft.Colors.ERROR if error else None)
-        page.overlay.append(sb)
-        sb.open = True
-        page.update()
+        page.show_dialog(sb)
 
     # ---------- Ajustes (tipo / formato / calidad / carpeta) ----------
 
     dd_formato = ft.Dropdown(
-        label="Formato", width=120, value=cfg.formato, dense=True, filled=True, border_radius=10,
+        label="Formato", width=120, value=cfg.formato, dense=True, filled=True,
+        border=ft.OutlineInputBorder(border_radius=10),
         options=[ft.dropdown.Option(f) for f in descarga.FORMATOS_AUDIO],
     )
 
     dd_preset = ft.Dropdown(
-        label="Calidad", width=140, value=cfg.preset, dense=True, filled=True, border_radius=10,
+        label="Calidad", width=140, value=cfg.preset, dense=True, filled=True,
+        border=ft.OutlineInputBorder(border_radius=10),
         options=[
             ft.dropdown.Option("mejor", "Mejor"),
             ft.dropdown.Option("media", "Media"),
@@ -152,8 +143,8 @@ def main(page: ft.Page):
         ],
     )
 
-    txt_bitrate = campo("Bitrate (kbps)", str(cfg.bitrate), width=140, visible=False)
-    txt_altura = campo("Resolución (alto, px)", str(cfg.altura), width=170, visible=False)
+    txt_bitrate = estilos.campo("Bitrate (kbps)", str(cfg.bitrate), width=140, visible=False)
+    txt_altura = estilos.campo("Resolución (alto, px)", str(cfg.altura), width=170, visible=False)
 
     sw_avanzado = ft.Switch(label="Avanzado", value=cfg.avanzado)
 
@@ -234,37 +225,27 @@ def main(page: ft.Page):
             txt_carpeta.value = txt_carpeta.tooltip = str(cfg.carpeta)
             page.update()
 
-    panel_ajustes = ft.Container(
-        margin=ft.Padding(20, 0, 20, 0),
-        padding=16,
-        border_radius=RADIO,
-        bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
-        border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT),
-        content=ft.Column(
-            spacing=14,
-            controls=[
-                ft.Row([seg_tipo, dd_formato, dd_preset, txt_bitrate, txt_altura, sw_avanzado],
-                       wrap=True, spacing=12, run_spacing=10,
-                       vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                ft.Container(
-                    padding=ft.Padding(12, 4, 4, 4),
-                    border_radius=10,
-                    bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
-                    content=ft.Row([
-                        ft.Icon(ft.Icons.FOLDER_OUTLINED, size=18, color=ft.Colors.PRIMARY),
-                        txt_carpeta,
-                        ft.TextButton("Cambiar", icon=ft.Icons.EDIT_OUTLINED, on_click=elegir_carpeta),
-                    ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                ),
-            ],
+    panel_ajustes = ft.Column([
+        ft.Row([seg_tipo, dd_formato, dd_preset, txt_bitrate, txt_altura, sw_avanzado],
+               wrap=True, spacing=10, run_spacing=8),
+        ft.Container(
+            padding=ft.Padding(11, 1, 4, 1),
+            border_radius=10,
+            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+            content=ft.Row([
+                ft.Icon(ft.Icons.FOLDER_OUTLINED, size=18, color=estilos.VIOLETA),
+                txt_carpeta,
+                ft.TextButton("Cambiar", icon=ft.Icons.EDIT_OUTLINED, on_click=elegir_carpeta),
+            ], spacing=9),
         ),
-    )
+    ], horizontal_alignment=ft.CrossAxisAlignment.STRETCH, spacing=8)
 
     # ---------- Agregar links ----------
 
     txt_url = ft.TextField(
         hint_text="Pegá un link de YouTube (video o lista)",
-        expand=True, filled=True, border_radius=12, border_color=ft.Colors.TRANSPARENT,
+        expand=True, filled=True, fill_color=estilos.CAMPO,
+        border=ft.OutlineInputBorder(border_radius=12, side=ft.BorderSide(color=ft.Colors.TRANSPARENT)),
         prefix_icon=ft.Icons.LINK,
         on_submit=lambda e: page.run_task(agregar_link),
     )
@@ -351,7 +332,6 @@ def main(page: ft.Page):
 
     fila_limpiar = ft.Container(
         visible=False,
-        padding=ft.Padding(20, 0, 20, 8),
         content=ft.Row([
             ft.Icon(ft.Icons.CLEANING_SERVICES_OUTLINED, size=16, color=ft.Colors.ON_SURFACE_VARIANT),
             ft.Text("Limpiar lista:", size=13, color=ft.Colors.ON_SURFACE_VARIANT),
@@ -362,7 +342,6 @@ def main(page: ft.Page):
 
     barra_seleccion = ft.Container(
         visible=False,
-        margin=ft.Padding(20, 4, 20, 8),
         padding=ft.Padding(8, 6, 8, 6),
         border_radius=RADIO,
         bgcolor=ft.Colors.SECONDARY_CONTAINER,
@@ -374,20 +353,9 @@ def main(page: ft.Page):
         ], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
     )
 
-    estado_vacio = ft.Container(
-        expand=True,
-        alignment=ft.Alignment.CENTER,
-        content=ft.Column([
-            ft.Container(
-                width=88, height=88, border_radius=44,
-                bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
-                alignment=ft.Alignment.CENTER,
-                content=ft.Icon(ft.Icons.QUEUE_MUSIC, size=40, color=ft.Colors.PRIMARY),
-            ),
-            ft.Text("La cola está vacía", size=18, weight=ft.FontWeight.W_600),
-            ft.Text("Pegá un link arriba y tocá Agregar.\nSi es una lista, se cargan todos sus videos.",
-                    size=13, color=ft.Colors.ON_SURFACE_VARIANT, text_align=ft.TextAlign.CENTER),
-        ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=10, tight=True),
+    estado_vacio = estilos.estado_vacio(
+        ft.Icons.QUEUE_MUSIC, "La cola está vacía",
+        "Pegá un link arriba y tocá Agregar. Si es una lista, se cargan todos sus videos.",
     )
 
     def actualizar_seleccion():
@@ -443,9 +411,9 @@ def main(page: ft.Page):
             alignment=ft.Alignment.CENTER,
         )
         item.chip = ft.Container(content=construir_chip(item.estado))
-        item.txt_titulo = campo("Título", item.meta["titulo"])
-        item.txt_artista = campo("Artista", item.meta["artista"], expand=True)
-        item.txt_album = campo("Álbum", item.meta["album"], expand=True)
+        item.txt_titulo = estilos.campo("Título", item.meta["titulo"])
+        item.txt_artista = estilos.campo("Artista", item.meta["artista"], expand=True)
+        item.txt_album = estilos.campo("Álbum", item.meta["album"], expand=True)
         item.txt_estado = ft.Text("Buscando información...", size=12, color=ft.Colors.ON_SURFACE_VARIANT,
                                   expand=True, max_lines=2, overflow=ft.TextOverflow.ELLIPSIS)
         item.barra = ft.ProgressBar(value=None, bar_height=6, border_radius=3)
@@ -460,12 +428,10 @@ def main(page: ft.Page):
                           on_click=lambda e: quitar_item(item)),
         ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER)
 
-        item.card = ft.Container(
+        item.card = estilos.tarjeta(
             padding=ft.Padding(6, 10, 14, 14),
-            border_radius=RADIO,
-            bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
-            border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT),
-            content=ft.Row([
+            hover=True,
+            contenido=ft.Row([
                 item.chk,
                 ft.Column([
                     encabezado,
@@ -623,47 +589,84 @@ def main(page: ft.Page):
         item.fila_botones.controls = []
         page.update()
 
-    # ---------- Armado de la pantalla ----------
+    panel_descarga = estilos.tarjeta(ft.Column([
+        estilos.encabezado(
+            "Descargar", "Guardá música y videos de YouTube con los datos que elijas.",
+            ft.Icons.DOWNLOAD_ROUNDED,
+        ),
+        panel_ajustes,
+        ft.Row([txt_url, boton_agregar], spacing=10),
+    ], horizontal_alignment=ft.CrossAxisAlignment.STRETCH, spacing=11),
+        hero=True, hover=True)
 
-    encabezado = ft.Container(
-        padding=ft.Padding(20, 20, 20, 16),
-        content=ft.Row([
-            ft.Container(
-                width=46, height=46, border_radius=12,
-                bgcolor=ft.Colors.PRIMARY_CONTAINER,
-                alignment=ft.Alignment.CENTER,
-                content=ft.Icon(ft.Icons.DOWNLOAD_ROUNDED, color=ft.Colors.ON_PRIMARY_CONTAINER, size=26),
-            ),
-            ft.Column([
-                ft.Text("yt-descargas", size=22, weight=ft.FontWeight.BOLD),
-                ft.Text("Música y videos de YouTube, con sus datos bien puestos",
-                        size=13, color=ft.Colors.ON_SURFACE_VARIANT),
-            ], spacing=0, tight=True),
-        ], spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+    return ft.Column([
+        panel_descarga,
+        barra_seleccion,
+        fila_limpiar,
+        lista_cola,
+        estado_vacio,
+    ], expand=True, spacing=10, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+
+
+async def main(page: ft.Page):
+    page.title = "yt-descargas"
+    page.theme = ft.Theme(color_scheme_seed=estilos.ACENTO)
+    page.theme_mode = ft.ThemeMode.DARK
+    locale = ft.Locale("es", "AR")
+    page.locale_configuration = ft.LocaleConfiguration(current_locale=locale, supported_locales=[locale])
+    page.window.width = 1100
+    page.window.height = 820
+    page.window.min_width = 900
+    page.window.min_height = 640
+    page.padding = 0
+    page.bgcolor = estilos.FONDO
+
+    icono = Path(recurso("assets/icono.ico"))
+    if icono.is_file() and not page.web:
+        page.window.icon = str(icono)
+    logo = Path(recurso("assets/icono.png"))
+    icono_alternativo = estilos.icono_gradiente(ft.Icons.HEADPHONES, 40, 23)
+    imagen = ft.Image(src="/icono.png" if page.web else str(logo),
+                      width=40, height=40, border_radius=10, error_content=icono_alternativo)
+    marca = ft.Container(
+        padding=ft.Padding(0, 20, 0, 22),
+        content=ft.Column([
+            imagen if logo.is_file() else icono_alternativo,
+            ft.Text("yt-descargas", size=15, weight=ft.FontWeight.BOLD),
+        ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=10, tight=True),
     )
 
-    page.add(
-        ft.Column(
-            expand=True,
-            spacing=0,
-            controls=[
-                encabezado,
-                panel_ajustes,
-                ft.Container(
-                    padding=ft.Padding(20, 16, 20, 8),
-                    content=ft.Row([txt_url, boton_agregar], spacing=10,
-                                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                ),
-                barra_seleccion,
-                fila_limpiar,
-                lista_cola,
-                estado_vacio,
-            ],
-        )
+    descargar = construir_descargas(page)
+    clasificar = Clasificador(page).vista
+    clasificar.visible = False
+
+    async def navegar(e):
+        descargar.visible = e.control.selected_index == 0
+        clasificar.visible = not descargar.visible
+
+    rail = ft.NavigationRail(
+        destinations=[
+            ft.NavigationRailDestination(icon=ft.Icons.DOWNLOAD_OUTLINED,
+                                         selected_icon=ft.Icons.DOWNLOAD_ROUNDED, label="Descargar"),
+            ft.NavigationRailDestination(icon=ft.Icons.LIBRARY_MUSIC_OUTLINED,
+                                         selected_icon=ft.Icons.LIBRARY_MUSIC, label="Clasificar"),
+        ],
+        selected_index=0, extended=True, min_extended_width=150, group_alignment=-1,
+        indicator_color="#3D2F59", bgcolor=estilos.RAIL, leading=marca, on_change=navegar,
     )
-    refrescar_campos_avanzados()
-    actualizar_seleccion()
+    page.add(ft.Row([
+        rail,
+        ft.VerticalDivider(width=1, color=estilos.BORDE),
+        ft.Container(
+            content=ft.Column([descargar, clasificar], spacing=0,
+                              horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
+            expand=True, padding=ft.Padding(19, 16, 19, 13),
+        ),
+    ], expand=True, spacing=0, vertical_alignment=ft.CrossAxisAlignment.STRETCH))
 
 
 if __name__ == "__main__":
-    ft.run(main)
+    if "--web" in sys.argv[1:]:
+        ft.run(main, view=ft.AppView.WEB_BROWSER, host="127.0.0.1", port=8551, assets_dir=recurso("assets"))
+    else:
+        ft.run(main, assets_dir=recurso("assets"))

@@ -1,3 +1,4 @@
 flet>=1.0.4
 yt-dlp>=2026.8.19
 mutagen>=1.48.1
+send2trash>=2.2.0
